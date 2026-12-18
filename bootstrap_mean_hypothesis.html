@@ -1,79 +1,78 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <title>Null-Centered Non-Parametric Bootstrap Hypothesis Test for a Mean</title>
+<meta charset="utf-8">
+<title>Null-Centered Non-Parametric Bootstrap Hypothesis Test for a Mean</title>
 
-  <style>
-    body {
-      margin: 16px;
-      font-family: sans-serif;
-    }
+<style>
+body {
+  margin: 16px;
+  font-family: sans-serif;
+  font-size: 1.2em;
+}
 
-    #controls {
-      margin-bottom: 16px;
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 12px;
-      font-size: 1.1em;
-    }
+#controls {
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 1.1em;
+}
+#controls button,
+#controls input,
+#controls select {
+  font: inherit;
+}
 
-    #controls button,
-    #controls input,
-    #controls select {
-      font: inherit;
-    }
+.bin-width {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
 
-    .bin-width {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.4rem;
-    }
+.bin-width input[type="range"] {
+  margin: 0;
+}
 
-    .bin-width input[type="range"] {
-      margin: 0;
-    }
+#workspace {
+  display: flex;
+  align-items: flex-start;
+  gap: 24px;
+}
 
-    #workspace {
-      display: flex;
-      align-items: flex-start;
-      gap: 24px;
-    }
+#dataEntry {
+  display: flex;
+  flex-direction: column;
+}
 
-    #dataEntry {
-      display: flex;
-      flex-direction: column;
-    }
+#grid {
+  border-collapse: collapse;
+  flex: 0 0 auto;
+}
 
-    #grid {
-      border-collapse: collapse;
-      flex: 0 0 auto;
-    }
+td {
+  border: 1px solid #999;
+  min-width: 90px;
+  height: 28px;
+  padding: 2px 6px;
+}
 
-    td {
-      border: 1px solid #999;
-      min-width: 90px;
-      height: 28px;
-      padding: 2px 6px;
-    }
+td:focus {
+  outline: 2px solid #2675d8;
+}
 
-    td:focus {
-      outline: 2px solid #2675d8;
-    }
+#chartContainer {
+  flex: 1;
+  min-width: 0;
+}
 
-    #chartContainer {
-      flex: 1;
-      min-width: 0;
-    }
-
-    #chart {
-      display: block;
-      border: 1px solid #ddd;
-    }
-  </style>
-
-  <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+#chart {
+  display: block;
+  border: 1px solid #ddd;
+}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
 </head>
 
 <body>
@@ -195,14 +194,11 @@ The total count of bars in the histogram above is 10000. The p-value is simply t
   <li>What p-value does the app estimate? What is your conclusion at the 5% level?</li>
 </ul>
 
-
-
-
 <p style="margin-bottom:9em;"> </p>
 
 
-    </div>
-  </div>
+</div>
+</div>
 </div>
 
 <script>
@@ -213,13 +209,9 @@ const numberOfResamples = 10000;
 const table = document.querySelector("#grid");
 const svg = d3.select("#chart");
 
-function refreshPlot() {
-  plot();
-}
-
-document.querySelector("#mu0").addEventListener("input", refreshPlot);
-document.querySelector("#tail").addEventListener("change", refreshPlot);
-table.addEventListener("input", refreshPlot);
+document.querySelector("#mu0").addEventListener("input", plot);
+document.querySelector("#tail").addEventListener("change", plot);
+table.addEventListener("input", plot);
 
 table.addEventListener("keydown", event => {
   if (event.key !== "Enter") return;
@@ -276,7 +268,7 @@ table.addEventListener("paste", event => {
   });
 
   table.insertRow().insertCell().contentEditable = "true";
-  refreshPlot();
+  plot();
 });
 
 
@@ -500,24 +492,19 @@ const examples = {
 document.querySelectorAll(".load-example").forEach(button => {
   button.addEventListener("click", () => {
     const example = examples[button.dataset.example];
-
     document.querySelector("#mu0").value = example.mu0;
     document.querySelector("#tail").value = example.tail;
-
     table.tBodies[0].replaceChildren();
-
     example.values.forEach(value => {
       const row = table.tBodies[0].insertRow();
       const cell = row.insertCell();
       cell.contentEditable = "true";
       cell.textContent = value;
     });
-
     const finalRow = table.tBodies[0].insertRow();
     const finalCell = finalRow.insertCell();
     finalCell.contentEditable = "true";
-
-    refreshPlot();
+    plot();
   });
 });
 

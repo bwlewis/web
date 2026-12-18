@@ -12,9 +12,6 @@ body {
 #controls {
   margin-bottom: 16px;
 }
-#controls button {
-  font: inherit;
-}
 .bin-width {
   display: inline-flex;
   align-items: center;
@@ -68,18 +65,26 @@ td:focus {
 <body>
 <h1>Bootstrapping the Mean</h1>
 
-This bootstrap produces estimates of the mean by <i>resampling</i> data&mdash;randomly sampling data <emph>with replacement</emph>.
-The number of bootstrap replications is fixed at 10,000.
+This bootstrap produces estimates of a population mean by <i>resampling</i> from sample data&mdash;randomly sampling data <em>with replacement</em>. Data must be numbers.
+<p>
+For instance, if there are 20 data numbers below, one bootstrap re-sample picks 20 numbers from the data at random, allowing replacement (numbers can be picked more than once). Then a mean of those randomly selected numbers is computed. This process is repeated 10,000 times to generate the histogram of bootstrap means below.
+</p>
+<p>
+The bootstrap uses your random sample of data numbers as a proxy for the overall population from which they are sampled. This is often a reasonable way to estimate a plausible range for true population mean. <a href="#note-1" id="ref-1" aria-label="See footnote 1">[1]</a>
+
+</p>
 <ol>
-<li>Paste data from Excel in the cell below by pressing CTRL+v .
+<li>Paste data in the cell below by pressing CTRL+v. <a href="#note-1" id="ref-2" aria-label="See footnote 2">[2]</a>
 <br>
-Or, you can edit data in the cell directly. Press the TAB key or SHIFT + TAB to navigate between cells.
-<li>Once you've entered some data press the "Plot bootstrapped mean histogram" button to create a histogram of the bootstrapped means.
+Or, you can edit data in the cell directly. Press the ENTER, TAB key or SHIFT + TAB to navigate between cells.
 <li>Change the "Bin width" slider to adjust histogram bin width.
+<li>Highlight a central interval of bootstrapped means by adjusting the slider.
+<p style="font-size: 0.8em; margin-top: 2px;">
+Note that a new resampled histogram (that may look slightly different) is generated every time a change is made.
+</p>
 </ol>
 
 <div id="controls" style="font-size: 1.3em;">
-<button id="plotButton">Plot bootstrapped mean histogram</button>
 <label class="bin-width">
   Bin width:
   <input id="binWidth" type="range" min="1" max="25" value="5">
@@ -111,7 +116,6 @@ const chartWidthPercent = 80;
 const chartHeight = 450;
 const table = document.querySelector("#grid");
 const svg = d3.select("#chart");
-let showMean = false;
 let centralInterval = 100;
 
 const percentile = function(sorted, p) {
@@ -125,7 +129,7 @@ const percentile = function(sorted, p) {
 
 
 document.querySelector("#binWidth").addEventListener("change", () => {
-  document.querySelector("#plotButton").click();
+  doplot();
 });
 
 const centralIntervalSlider = document.querySelector("#centralInterval");
@@ -134,7 +138,7 @@ const centralIntervalLabel = document.querySelector("#centralIntervalLabel");
 centralIntervalSlider.addEventListener("input", () => {
   centralInterval = Number(centralIntervalSlider.value);
   centralIntervalLabel.textContent = `${centralInterval}%`;
-  document.querySelector("#plotButton").click();
+  doplot();
 });
 
 
@@ -156,6 +160,7 @@ table.addEventListener("keydown", (event) => {
   const nextCell = nextRow.cells[colIndex];
   nextCell.contentEditable = "true";
   nextCell.focus();
+  doplot();
 });
 
 
@@ -191,6 +196,7 @@ table.addEventListener("paste", (event) => {
   });
   const blankRow = table.insertRow(startRow + values.length);
   blankRow.insertCell().contentEditable = "true";
+  doplot();
 });
 
 const slider = document.querySelector("#binWidth");
@@ -199,7 +205,7 @@ slider.addEventListener("input", () => {
     sliderLabel.textContent = `${slider.value}%`;
 });
 
-document.querySelector("#plotButton").addEventListener("click", () => {
+const doplot = function () {
   const values = [...table.querySelectorAll("td")]
     .map(cell => cell.textContent.trim())
     .filter(text => text !== "")
@@ -212,19 +218,16 @@ document.querySelector("#plotButton").addEventListener("click", () => {
     svg.append("text")
       .attr("x", 20)
       .attr("y", 30)
-      .text("Paste some numeric data into the table first.");
+      .text("Enter some numeric data!");
     return;
   }
 
-  // 10,000 bootstrap resamples, each the same size as the input.
   const numberOfResamples = 10000;
   const bootstrapMeans = d3.range(numberOfResamples).map(() => {
     let sum = 0;
-
     for (let i = 0; i < values.length; i++) {
       sum += values[Math.floor(Math.random() * values.length)];
     }
-
     return sum / values.length;
   });
 
@@ -260,7 +263,6 @@ document.querySelector("#plotButton").addEventListener("click", () => {
     .range([innerHeight, 0]);
 
   const sortedMeans = [...bootstrapMeans].sort((a, b) => a - b);
-  const mean = d3.mean(bootstrapMeans);
   const tail = (1 - centralInterval / 100) / 2;
   const lower = percentile(sortedMeans, tail);
   const upper = percentile(sortedMeans, 1 - tail);
@@ -301,22 +303,30 @@ document.querySelector("#plotButton").addEventListener("click", () => {
     .attr("text-anchor", "middle")
     .text("Count");
 
-  if (showMean) {
-    plot.append("line")
-      .attr("x1", x(mean))
-      .attr("x2", x(mean))
-      .attr("y1", 0)
-      .attr("y2", innerHeight)
-      .attr("stroke", "black")
-      .attr("stroke-width", 3);
-  }
   plot.append("text")
     .attr("x", 8)
     .attr("y", 18)
     .attr("text-anchor", "start")
-    .text(`Mean: ${d3.format(".2f")(mean)}`);
-});
+    .text(`Sample mean: ${d3.format(".2f")(d3.mean(values))}`);
+};
 
+window.addEventListener("pageshow", () => {
+  slider.value = "5";
+  centralIntervalSlider.value = "100";
+  sliderLabel.textContent = "5%";
+  centralInterval = 100;
+  centralIntervalLabel.textContent = "100%";
+  doplot();
+});
 </script>
+  <footer>
+    <hr>
+    <p id="note-1" style="font-size: 0.8em;">
+      <a href="#ref-1">[1]</a> Like all statistical estimations, there are cases where the bootstrap can fail to be reasonable, but it remains a remarkably general and effective approach.
+    </p>
+    <p id="note-2" style="font-size: 0.8em;">
+      <a href="#ref-2">[2]</a> You can paste comma-separated values or data from most spreadsheet-like apps. Data are always pasted row-wise in one column.
+    </p>
+  </footer>
 </body>
 </html>
